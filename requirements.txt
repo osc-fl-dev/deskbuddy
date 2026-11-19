@@ -1,0 +1,14 @@
+PyQt6>=6.6
+mss>=9.0
+Pillow>=10.0
+numpy>=1.26
+requests>=2.31
+pyttsx3>=2.90
+pytesseract>=0.3.10
+opencv-python>=4.8.0
+pygetwindow>=0.0.9
+pynput>=1.7.6
+SpeechRecognition>=3.10
+sounddevice>=0.4.6
+psutil>=5.9
+uiautomation>=2.0
