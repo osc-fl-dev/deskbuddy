@@ -1,10 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+from PyInstaller.utils.hooks import collect_data_files
+
+# uiautomation carga sus DLLs con ctypes desde la carpeta bin del paquete.
+uiautomation_data = collect_data_files("uiautomation")
+
 a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=uiautomation_data,
     hiddenimports=[
         'pynput.keyboard._win32',
         'pynput.mouse._win32',

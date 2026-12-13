@@ -5,9 +5,9 @@ Usa UI Automation para leer la barra de direcciones. Si no está disponible o
 no se puede leer, devuelve None y el filtro sigue funcionando como antes.
 """
 
+import contextlib
 import re
 import time
-from typing import Optional, Tuple
 
 BROWSER_PROCESSES = {
     "chrome.exe",
@@ -23,11 +23,49 @@ BROWSER_PROCESSES = {
 
 _URL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z]{2,}(?:[/:?#].*)?$")
 _FILE_EXTENSIONS = {
-    "txt", "md", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
-    "png", "jpg", "jpeg", "gif", "bmp", "svg", "webp", "ico",
-    "zip", "rar", "7z", "tar", "gz", "exe", "msi", "dll", "bat", "ps1",
-    "py", "js", "ts", "json", "xml", "html", "css", "csv", "log",
-    "mp3", "mp4", "wav", "avi", "mkv", "mov", "webm",
+    "txt",
+    "md",
+    "pdf",
+    "doc",
+    "docx",
+    "xls",
+    "xlsx",
+    "ppt",
+    "pptx",
+    "png",
+    "jpg",
+    "jpeg",
+    "gif",
+    "bmp",
+    "svg",
+    "webp",
+    "ico",
+    "zip",
+    "rar",
+    "7z",
+    "tar",
+    "gz",
+    "exe",
+    "msi",
+    "dll",
+    "bat",
+    "ps1",
+    "py",
+    "js",
+    "ts",
+    "json",
+    "xml",
+    "html",
+    "css",
+    "csv",
+    "log",
+    "mp3",
+    "mp4",
+    "wav",
+    "avi",
+    "mkv",
+    "mov",
+    "webm",
 }
 _ADDRESS_HINTS = (
     "omnibox",
@@ -41,12 +79,12 @@ _ADDRESS_HINTS = (
 )
 
 _cache_hwnd = 0
-_cache_url: Optional[str] = None
+_cache_url: str | None = None
 _cache_time = 0.0
 _CACHE_TTL = 1.5
 
 
-def is_browser_process(process: Optional[str]) -> bool:
+def is_browser_process(process: str | None) -> bool:
     return bool(process) and process.lower() in BROWSER_PROCESSES
 
 
@@ -86,16 +124,14 @@ def _is_address_bar(control) -> bool:
     return any(hint in haystack for hint in _ADDRESS_HINTS)
 
 
-def _read_with_uia(hwnd: int) -> Optional[str]:
+def _read_with_uia(hwnd: int) -> str | None:
     try:
         import uiautomation as auto
     except Exception:
         return None
 
-    try:
+    with contextlib.suppress(Exception):
         auto.SetGlobalSearchTimeout(0.5)
-    except Exception:
-        pass
 
     try:
         control = auto.ControlFromHandle(hwnd) if hwnd else auto.GetForegroundControl()
@@ -131,9 +167,7 @@ def _read_with_uia(hwnd: int) -> Optional[str]:
     return fallback
 
 
-def get_browser_url(
-    hwnd: int = 0, process: Optional[str] = None, force: bool = False
-) -> Optional[str]:
+def get_browser_url(hwnd: int = 0, process: str | None = None, force: bool = False) -> str | None:
     """Devuelve la URL del navegador activo o None si no se puede determinar."""
     global _cache_hwnd, _cache_url, _cache_time
 
@@ -141,12 +175,7 @@ def get_browser_url(
         return None
 
     now = time.monotonic()
-    if (
-        not force
-        and hwnd
-        and hwnd == _cache_hwnd
-        and (now - _cache_time) < _CACHE_TTL
-    ):
+    if not force and hwnd and hwnd == _cache_hwnd and (now - _cache_time) < _CACHE_TTL:
         return _cache_url
 
     url = _read_with_uia(hwnd)
@@ -157,7 +186,7 @@ def get_browser_url(
     return url
 
 
-def url_matches_keywords(url: Optional[str], keywords) -> Optional[str]:
+def url_matches_keywords(url: str | None, keywords) -> str | None:
     """Devuelve la primera palabra clave presente en la URL, o None."""
     if not url:
         return None

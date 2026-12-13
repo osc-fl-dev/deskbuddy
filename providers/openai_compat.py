@@ -4,10 +4,9 @@ Base para proveedores compatibles con la API de Chat Completions de OpenAI.
 """
 
 import base64
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Any
 
 from .base import BaseProvider, post_with_retry
-
 
 DEFAULT_INSTRUCTION = (
     "Esta es la pantalla actual. Decide si comentar algo siguiendo las reglas. "
@@ -19,16 +18,16 @@ class OpenAICompatProvider(BaseProvider):
     """Proveedor genérico compatible con /chat/completions."""
 
     api_url = ""
-    extra_headers: Dict[str, str] = {}
+    extra_headers: dict[str, str] = {}
     supports_json_mode = True
 
     def analyze(
         self,
         image_bytes: bytes,
-        context: Optional[List[Dict[str, str]]] = None,
-        instruction: Optional[str] = None,
-        system_prompt: Optional[str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        context: list[dict[str, str]] | None = None,
+        instruction: str | None = None,
+        system_prompt: str | None = None,
+    ) -> dict[str, Any] | None:
         if not self.api_key:
             raise ValueError(f"API Key de {self.__class__.__name__} no configurada")
 
@@ -46,7 +45,7 @@ class OpenAICompatProvider(BaseProvider):
             }
         )
 
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": self.model,
             "messages": [
                 {
@@ -78,15 +77,13 @@ class OpenAICompatProvider(BaseProvider):
             return None
 
         if isinstance(message, list):
-            text = "".join(
-                part.get("text", "") for part in message if isinstance(part, dict)
-            )
+            text = "".join(part.get("text", "") for part in message if isinstance(part, dict))
         else:
             text = message or ""
 
         return self._parse_json(text)
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         if not self.api_key:
             return False, "Falta la API key."
         headers = {

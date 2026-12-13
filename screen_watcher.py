@@ -4,19 +4,19 @@ Captura la pantalla, filtra privacidad y consulta al proveedor de IA.
 """
 
 import io
-import time
 import logging
 import threading
-from typing import Optional, Tuple, List, Dict, Any
+import time
+from typing import Any
 
 import mss
-from PIL import Image
 import numpy as np
+from PIL import Image
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from config import load_config
 from providers import get_provider
-from utils.memory import load_memory, save_memory
+from utils.memory import MAX_MESSAGES, load_memory, save_memory
 from utils.security import PrivacyGate
 from utils.shapes import parse_shapes
 
@@ -43,8 +43,10 @@ class ScreenWatcher(QThread):
         self._config = load_config()
         self._provider = None
         self._gate = PrivacyGate(self._config)
-        self._memory = load_memory() if self._config.get("memory_enabled", True) else {"context": []}
-        self.conversation_context = list(self._memory.get("context", []))[-10:]
+        self._memory = (
+            load_memory() if self._config.get("memory_enabled", True) else {"context": []}
+        )
+        self.conversation_context = list(self._memory.get("context", []))[-MAX_MESSAGES:]
         self._init_provider()
 
     # ---------- Configuración ----------
@@ -141,7 +143,7 @@ class ScreenWatcher(QThread):
 
     # ---------- Captura / imagen ----------
 
-    def _pick_monitor(self, sct) -> Dict[str, int]:
+    def _pick_monitor(self, sct) -> dict[str, int]:
         """Devuelve el monitor configurado (0 = escritorio virtual completo)."""
         monitors = sct.monitors
         index = int(self._config.get("monitor", 0) or 0)
@@ -149,7 +151,7 @@ class ScreenWatcher(QThread):
             return monitors[0]
         return monitors[index]
 
-    def capture_geometry(self) -> Tuple[int, int, int, int]:
+    def capture_geometry(self) -> tuple[int, int, int, int]:
         """(left, top, width, height) del área que se está capturando."""
         with mss.mss() as sct:
             monitor = self._pick_monitor(sct)
@@ -160,7 +162,7 @@ class ScreenWatcher(QThread):
             int(monitor["height"]),
         )
 
-    def _to_png_bytes(self, img: Image.Image) -> Tuple[bytes, Tuple[int, int]]:
+    def _to_png_bytes(self, img: Image.Image) -> tuple[bytes, tuple[int, int]]:
         """Reduce a 1024px de ancho y devuelve (png, (ancho, alto)) de la imagen enviada."""
         target_w = min(1024, img.width)
         target_h = int(target_w * img.height / img.width)
@@ -169,7 +171,7 @@ class ScreenWatcher(QThread):
         resized.save(buf, format="PNG")
         return buf.getvalue(), (target_w, target_h)
 
-    def capture_png(self) -> Tuple[bytes, Tuple[int, int]]:
+    def capture_png(self) -> tuple[bytes, tuple[int, int]]:
         """Captura la pantalla actual (para preguntas puntuales)."""
         with mss.mss() as sct:
             monitor = self._pick_monitor(sct)
@@ -180,8 +182,8 @@ class ScreenWatcher(QThread):
     # ---------- Análisis ----------
 
     def _analyze_screen(
-        self, png_bytes: bytes, target_size: Tuple[int, int]
-    ) -> Tuple[Optional[str], List[Dict[str, Any]]]:
+        self, png_bytes: bytes, target_size: tuple[int, int]
+    ) -> tuple[str | None, list[dict[str, Any]]]:
         """Analiza la pantalla usando el proveedor configurado."""
         try:
             result = self._provider.analyze(png_bytes, self._context_snapshot())
@@ -200,7 +202,7 @@ class ScreenWatcher(QThread):
 
         return message, shapes
 
-    def ask_question(self, question: str, png_bytes: bytes) -> Optional[str]:
+    def ask_question(self, question: str, png_bytes: bytes) -> str | None:
         """Pregunta directa del usuario; devuelve la respuesta en texto."""
         if not self._provider:
             raise RuntimeError("No hay proveedor configurado. Ve a Ajustes.")
@@ -210,14 +212,14 @@ class ScreenWatcher(QThread):
             self._remember(answer)
         return answer
 
-    def _context_snapshot(self) -> List[Dict[str, str]]:
+    def _context_snapshot(self) -> list[dict[str, str]]:
         with self._ctx_lock:
             return list(self.conversation_context)
 
     def _remember(self, text: str, role: str = "assistant"):
         with self._ctx_lock:
             self.conversation_context.append({"role": role, "content": text})
-            self.conversation_context = self.conversation_context[-10:]
+            self.conversation_context = self.conversation_context[-MAX_MESSAGES:]
             if self._config.get("memory_enabled", True):
                 self._memory["context"] = self.conversation_context
                 save_memory(self._memory)

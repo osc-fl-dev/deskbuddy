@@ -3,15 +3,14 @@ providers/__init__.py
 Factory para crear proveedores.
 """
 
-from typing import Dict, Any
+from typing import Any
 
-from .base import BaseProvider
-from .openrouter import OpenRouterProvider
-from .gemini import GeminiProvider
 from .anthropic import AnthropicProvider
+from .base import BaseProvider
 from .deepseek import DeepSeekProvider
+from .gemini import GeminiProvider
 from .grok import GrokProvider
-
+from .openrouter import OpenRouterProvider
 
 PROVIDER_CLASSES = {
     "deepseek": DeepSeekProvider,
@@ -22,7 +21,7 @@ PROVIDER_CLASSES = {
 }
 
 
-def get_provider(provider_name: str, config: Dict[str, Any]) -> BaseProvider:
+def get_provider(provider_name: str, config: dict[str, Any]) -> BaseProvider:
     """Factory: devuelve la instancia del proveedor solicitado."""
     provider_class = PROVIDER_CLASSES.get(provider_name)
     if not provider_class:

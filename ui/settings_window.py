@@ -4,18 +4,30 @@ Ventana de configuración del asistente.
 """
 
 from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
-    QPushButton, QCheckBox, QTextEdit, QGroupBox, QSpinBox,
-    QLineEdit, QMessageBox, QScrollArea, QWidget,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
 
 from config import (
-    load_config, save_config, get_provider_config,
+    get_provider_config,
+    load_config,
+    save_config,
 )
 from utils.memory import clear_memory, suggest_tone
 from utils.security import tesseract_status
 from workers import ConnectionTester
-
 
 PROVIDER_ORDER = ["deepseek", "openrouter", "gemini", "grok", "anthropic"]
 
@@ -53,9 +65,7 @@ class SettingsWindow(QDialog):
         self.provider_combo.addItems(PROVIDER_LABELS)
         current_provider = self.config.get("provider", "deepseek")
         self.provider_combo.setCurrentIndex(
-            PROVIDER_ORDER.index(current_provider)
-            if current_provider in PROVIDER_ORDER
-            else 0
+            PROVIDER_ORDER.index(current_provider) if current_provider in PROVIDER_ORDER else 0
         )
         self.provider_combo.currentIndexChanged.connect(self._on_provider_changed)
         provider_layout.addWidget(self.provider_combo)
@@ -155,13 +165,15 @@ class SettingsWindow(QDialog):
         monitor_layout = QHBoxLayout()
         monitor_layout.addWidget(QLabel("Pantalla a observar:"))
         self.monitor_combo = QComboBox()
-        self.monitor_combo.addItems([
-            "Todas las pantallas",
-            "Pantalla principal",
-            "Pantalla 2",
-            "Pantalla 3",
-            "Pantalla 4",
-        ])
+        self.monitor_combo.addItems(
+            [
+                "Todas las pantallas",
+                "Pantalla principal",
+                "Pantalla 2",
+                "Pantalla 3",
+                "Pantalla 4",
+            ]
+        )
         monitor_index = int(self.config.get("monitor", 0) or 0)
         self.monitor_combo.setCurrentIndex(max(0, min(4, monitor_index)))
         monitor_layout.addWidget(self.monitor_combo)
@@ -217,17 +229,13 @@ class SettingsWindow(QDialog):
 
         group4_layout.addWidget(QLabel("Procesos bloqueados (uno por línea):"))
         self.processes_input = QTextEdit()
-        self.processes_input.setPlainText(
-            "\n".join(self.config.get("blocked_processes", []))
-        )
+        self.processes_input.setPlainText("\n".join(self.config.get("blocked_processes", [])))
         self.processes_input.setMaximumHeight(70)
         group4_layout.addWidget(self.processes_input)
 
         group4_layout.addWidget(QLabel("Palabras clave sensibles (una por línea):"))
         self.keywords_input = QTextEdit()
-        self.keywords_input.setPlainText(
-            "\n".join(self.config.get("blocked_keywords", []))
-        )
+        self.keywords_input.setPlainText("\n".join(self.config.get("blocked_keywords", [])))
         self.keywords_input.setMaximumHeight(80)
         group4_layout.addWidget(self.keywords_input)
 

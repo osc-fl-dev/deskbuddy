@@ -4,24 +4,21 @@ Proveedor para Claude (Anthropic).
 """
 
 import base64
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Any
 
 from .base import BaseProvider, post_with_retry
 
-
-DEFAULT_INSTRUCTION = (
-    "Esta es la pantalla actual. Decide si comentar algo. Responde solo el JSON."
-)
+DEFAULT_INSTRUCTION = "Esta es la pantalla actual. Decide si comentar algo. Responde solo el JSON."
 
 
 class AnthropicProvider(BaseProvider):
     def analyze(
         self,
         image_bytes: bytes,
-        context: Optional[List[Dict[str, str]]] = None,
-        instruction: Optional[str] = None,
-        system_prompt: Optional[str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        context: list[dict[str, str]] | None = None,
+        instruction: str | None = None,
+        system_prompt: str | None = None,
+    ) -> dict[str, Any] | None:
         if not self.api_key:
             raise ValueError("API Key de Anthropic no configurada")
 
@@ -67,7 +64,7 @@ class AnthropicProvider(BaseProvider):
         )
         return self._parse_json(text)
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         if not self.api_key:
             return False, "Falta la API key."
         try:

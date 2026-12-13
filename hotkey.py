@@ -4,6 +4,8 @@ Atajo de teclado global para abrir la cajita de preguntas.
 Funciona aunque la app no tenga el foco.
 """
 
+import contextlib
+
 from PyQt6.QtCore import QObject, pyqtSignal
 
 
@@ -35,8 +37,6 @@ class HotkeyListener(QObject):
 
     def stop(self):
         if self._listener is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._listener.stop()
-            except Exception:
-                pass
             self._listener = None

@@ -19,14 +19,19 @@ def _status(ok: bool, message: str) -> None:
 def _check_config() -> None:
     print("Configuración y proveedor:")
     try:
-        from config import load_config, is_provider_ready, get_provider_config
+        from config import get_provider_config, is_provider_ready, load_config
 
         config = load_config()
         provider = config.get("provider", "")
         info = get_provider_config(provider)
-        print(f"  Proveedor: {provider} ({info.get('label', provider)})")
+        print(f"  Proveedor: {provider} ({info.get('name', provider)})")
         print(f"  Modelo: {config.get('model', '')}")
-        _status(is_provider_ready(config), "API key configurada" if is_provider_ready(config) else "Falta API key o proveedor inválido")
+        _status(
+            is_provider_ready(config),
+            "API key configurada"
+            if is_provider_ready(config)
+            else "Falta API key o proveedor inválido",
+        )
     except Exception as exc:
         _status(False, f"No se pudo leer la configuración: {exc}")
 
@@ -45,15 +50,18 @@ def _check_ocr() -> None:
 def _check_url() -> None:
     print("URL del navegador:")
     try:
-        from utils.security import get_active_window_details
         from utils.browser_url import get_browser_url, is_browser_process
+        from utils.security import get_active_window_details
 
         title, process, hwnd = get_active_window_details()
         if not is_browser_process(process):
             print(f"  La ventana activa no es un navegador (proceso: {process or 'desconocido'}).")
             return
         url = get_browser_url(hwnd, process, force=True)
-        _status(bool(url), f"URL detectada: {url}" if url else "No se pudo leer la barra de direcciones.")
+        _status(
+            bool(url),
+            f"URL detectada: {url}" if url else "No se pudo leer la barra de direcciones.",
+        )
     except Exception as exc:
         _status(False, f"No se pudo leer la URL: {exc}")
 
@@ -65,7 +73,10 @@ def _check_microphone() -> None:
 
         device = sd.query_devices(kind="input")
         inputs = [d for d in sd.query_devices() if d.get("max_input_channels", 0) > 0]
-        _status(True, f"Entrada por defecto: {device.get('name', '?')} ({len(inputs)} dispositivos de entrada)")
+        _status(
+            True,
+            f"Entrada por defecto: {device.get('name', '?')} ({len(inputs)} dispositivos de entrada)",
+        )
     except Exception as exc:
         _status(False, f"No se encontró micrófono: {exc}")
 
@@ -73,8 +84,8 @@ def _check_microphone() -> None:
 def _check_memory() -> None:
     print("Memoria y arranque:")
     try:
-        from utils.memory import load_memory
         from utils.autostart import is_enabled
+        from utils.memory import load_memory
 
         messages = load_memory().get("context", [])
         print(f"  Mensajes guardados: {len(messages)}")
@@ -86,7 +97,7 @@ def _check_memory() -> None:
 def _check_api() -> None:
     print("Prueba de API:")
     try:
-        from config import load_config, is_provider_ready
+        from config import is_provider_ready, load_config
         from providers import get_provider
 
         config = load_config()
@@ -110,7 +121,7 @@ def _check_logs() -> None:
             return
         size_kb = os.path.getsize(LOG_PATH) / 1024
         print(f"  Archivo: {LOG_PATH} ({size_kb:.0f} KB)")
-        with open(LOG_PATH, "r", encoding="utf-8", errors="replace") as f:
+        with open(LOG_PATH, encoding="utf-8", errors="replace") as f:
             lines = f.readlines()[-3:]
         for line in lines:
             print("  |", line.rstrip())
@@ -125,7 +136,10 @@ def _check_voice() -> None:
         from voice import record_and_transcribe
 
         text = record_and_transcribe(max_seconds=6.0, silence_after=1.2)
-        _status(bool(text), f"Transcripción: {text}" if text else "No se escuchó nada o no se pudo transcribir.")
+        _status(
+            bool(text),
+            f"Transcripción: {text}" if text else "No se escuchó nada o no se pudo transcribir.",
+        )
     except Exception as exc:
         _status(False, f"Error de voz: {exc}")
 

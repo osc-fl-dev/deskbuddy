@@ -22,9 +22,7 @@ def _command() -> str:
     pythonw = os.path.join(os.path.dirname(exe), "pythonw.exe")
     if os.path.exists(pythonw):
         exe = pythonw
-    script = os.path.abspath(
-        os.path.join(os.path.dirname(os.path.dirname(__file__)), "main.py")
-    )
+    script = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(__file__)), "main.py"))
     return f'"{exe}" "{script}"'
 
 
@@ -60,9 +58,7 @@ def disable() -> bool:
     try:
         import winreg
 
-        with winreg.OpenKey(
-            winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE
-        ) as key:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
             winreg.DeleteValue(key, APP_NAME)
         return True
     except (FileNotFoundError, OSError):

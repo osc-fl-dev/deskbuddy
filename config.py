@@ -6,13 +6,13 @@ Guarda en ~/.deskbuddy_config.json
 
 import json
 import os
-from typing import Dict, Any
+from typing import Any
 
 from utils.secret import protect, unprotect
 
 CONFIG_PATH = os.path.expanduser("~/.deskbuddy_config.json")
 
-PROVIDERS: Dict[str, Dict[str, Any]] = {
+PROVIDERS: dict[str, dict[str, Any]] = {
     "deepseek": {
         "name": "DeepSeek",
         "api_url": "https://api.deepseek.com/chat/completions",
@@ -57,7 +57,7 @@ PROVIDERS: Dict[str, Dict[str, Any]] = {
 
 FALLBACK_PROVIDER = "deepseek"
 
-DEFAULT_CONFIG: Dict[str, Any] = {
+DEFAULT_CONFIG: dict[str, Any] = {
     "provider": FALLBACK_PROVIDER,
     "api_key": "",
     "model": PROVIDERS[FALLBACK_PROVIDER]["default_model"],
@@ -73,16 +73,38 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     # Privacidad
     "privacy_enabled": True,
     "blocked_apps": [
-        "Banco", "Banking", "PayPal", "Mi cuenta", "My Account",
-        "Contraseña", "Password", "1Password", "Bitwarden",
+        "Banco",
+        "Banking",
+        "PayPal",
+        "Mi cuenta",
+        "My Account",
+        "Contraseña",
+        "Password",
+        "1Password",
+        "Bitwarden",
     ],
     "blocked_processes": [
-        "keepass.exe", "1password.exe", "bitwarden.exe", "banking.exe",
+        "keepass.exe",
+        "1password.exe",
+        "bitwarden.exe",
+        "banking.exe",
     ],
     "blocked_keywords": [
-        "contraseña", "password", "cvv", "número de tarjeta", "numero de tarjeta",
-        "iniciar sesión", "sign in", "banco", "bank", "paypal",
-        "dni", "cedula", "1password", "bitwarden", "authenticator",
+        "contraseña",
+        "password",
+        "cvv",
+        "número de tarjeta",
+        "numero de tarjeta",
+        "iniciar sesión",
+        "sign in",
+        "banco",
+        "bank",
+        "paypal",
+        "dni",
+        "cedula",
+        "1password",
+        "bitwarden",
+        "authenticator",
     ],
     # Interacción
     "hotkey": "<ctrl>+<alt>+d",
@@ -96,23 +118,23 @@ DEFAULT_CONFIG: Dict[str, Any] = {
 }
 
 
-def load_config() -> Dict[str, Any]:
+def load_config() -> dict[str, Any]:
     """Carga la configuración desde el archivo JSON."""
     if os.path.exists(CONFIG_PATH):
         try:
-            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            with open(CONFIG_PATH, encoding="utf-8") as f:
                 saved = json.load(f)
                 # Fusionar con defaults (por si añadimos nuevas claves)
                 config = {**DEFAULT_CONFIG, **saved}
                 _migrate(config)
                 _decrypt_api_key(config)
                 return config
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             pass
     return DEFAULT_CONFIG.copy()
 
 
-def _migrate(config: Dict[str, Any]) -> None:
+def _migrate(config: dict[str, Any]) -> None:
     """Corrige configuraciones viejas con proveedores discontinuados."""
     provider = config.get("provider")
     if provider not in PROVIDERS:
@@ -122,14 +144,14 @@ def _migrate(config: Dict[str, Any]) -> None:
         config["monitor"] = 0
 
 
-def _decrypt_api_key(config: Dict[str, Any]) -> None:
+def _decrypt_api_key(config: dict[str, Any]) -> None:
     """Descifra api_key_enc (DPAPI) y deja api_key en memoria."""
     token = config.pop("api_key_enc", "")
     if token:
         config["api_key"] = unprotect(token)
 
 
-def save_config(config: Dict[str, Any]) -> None:
+def save_config(config: dict[str, Any]) -> None:
     """Guarda la configuración; la API key queda cifrada con DPAPI."""
     payload = dict(config)
     api_key = (payload.pop("api_key", "") or "").strip()
@@ -149,7 +171,7 @@ def save_config(config: Dict[str, Any]) -> None:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
 
-def get_provider_config(provider: str) -> Dict[str, Any]:
+def get_provider_config(provider: str) -> dict[str, Any]:
     """Devuelve la configuración específica de un proveedor."""
     return PROVIDERS.get(provider, PROVIDERS[FALLBACK_PROVIDER])
 
@@ -158,17 +180,15 @@ def provider_needs_key(provider: str) -> bool:
     return bool(get_provider_config(provider).get("needs_key", True))
 
 
-def is_provider_ready(config: Dict[str, Any]) -> bool:
+def is_provider_ready(config: dict[str, Any]) -> bool:
     """True si el proveedor elegido tiene todo lo necesario para usarse."""
     provider = config.get("provider", FALLBACK_PROVIDER)
     if provider not in PROVIDERS:
         return False
-    if provider_needs_key(provider) and not config.get("api_key"):
-        return False
-    return True
+    return not (provider_needs_key(provider) and not config.get("api_key"))
 
 
-def apply_provider_defaults(config: Dict[str, Any]) -> Dict[str, Any]:
+def apply_provider_defaults(config: dict[str, Any]) -> dict[str, Any]:
     """Ajusta el modelo por defecto según el proveedor elegido."""
     provider = config.get("provider", FALLBACK_PROVIDER)
     config["model"] = get_provider_config(provider)["default_model"]

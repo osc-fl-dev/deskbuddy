@@ -4,9 +4,9 @@ Gate de privacidad: decide si una captura puede enviarse a la IA o no.
 Se evalúa SIEMPRE antes de llamar a cualquier proveedor.
 """
 
-from typing import List, Tuple, Optional, Dict, Any
 import os
 import shutil
+from typing import Any
 
 from PIL import Image
 
@@ -19,18 +19,38 @@ except Exception:  # pragma: no cover - pytesseract opcional
 
 # Valores por defecto (la configuración real vive en config.py)
 DEFAULT_SENSITIVE_KEYWORDS = [
-    "contraseña", "password", "cvv", "número de tarjeta", "numero de tarjeta",
-    "iniciar sesión", "sign in", "banco", "bank", "paypal",
-    "dni", "cedula", "1password", "bitwarden", "authenticator",
+    "contraseña",
+    "password",
+    "cvv",
+    "número de tarjeta",
+    "numero de tarjeta",
+    "iniciar sesión",
+    "sign in",
+    "banco",
+    "bank",
+    "paypal",
+    "dni",
+    "cedula",
+    "1password",
+    "bitwarden",
+    "authenticator",
 ]
 
 DEFAULT_BLOCKED_WINDOW_TITLES = [
-    "Banco", "Banking", "PayPal", "1Password", "Bitwarden",
-    "Mi cuenta", "My Account",
+    "Banco",
+    "Banking",
+    "PayPal",
+    "1Password",
+    "Bitwarden",
+    "Mi cuenta",
+    "My Account",
 ]
 
 DEFAULT_BLOCKED_PROCESSES = [
-    "keepass.exe", "1password.exe", "bitwarden.exe", "banking.exe",
+    "keepass.exe",
+    "1password.exe",
+    "bitwarden.exe",
+    "banking.exe",
 ]
 
 _tesseract_checked = False
@@ -38,16 +58,14 @@ _tesseract_available = False
 _tesseract_version = ""
 
 
-def _tesseract_candidates() -> List[str]:
+def _tesseract_candidates() -> list[str]:
     """Rutas típicas de instalación en Windows (winget, instalador, scoop)."""
     candidates = []
     for env in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
         base = os.environ.get(env)
         if base:
             candidates.append(os.path.join(base, "Tesseract-OCR", "tesseract.exe"))
-            candidates.append(
-                os.path.join(base, "Programs", "Tesseract-OCR", "tesseract.exe")
-            )
+            candidates.append(os.path.join(base, "Programs", "Tesseract-OCR", "tesseract.exe"))
     user_profile = os.environ.get("USERPROFILE")
     if user_profile:
         candidates.append(
@@ -91,7 +109,7 @@ def _tesseract_ok() -> bool:
     return _tesseract_available
 
 
-def tesseract_status() -> Tuple[bool, str]:
+def tesseract_status() -> tuple[bool, str]:
     """Devuelve (disponible, mensaje legible) para mostrar en Ajustes."""
     if _tesseract_ok():
         return True, f"OCR disponible (Tesseract {_tesseract_version})."
@@ -115,7 +133,7 @@ def ocr_text(img: Image.Image, languages: str = "spa+eng") -> str:
     return ""
 
 
-def get_active_window_details() -> Tuple[str, str, int]:
+def get_active_window_details() -> tuple[str, str, int]:
     """Devuelve (título, proceso, hwnd) de la ventana activa."""
     title = ""
     process = ""
@@ -151,7 +169,7 @@ def get_active_window_details() -> Tuple[str, str, int]:
     return title, process, hwnd
 
 
-def get_active_window_info() -> Tuple[str, str]:
+def get_active_window_info() -> tuple[str, str]:
     """Devuelve (título, nombre_del_proceso) de la ventana activa."""
     title, process, _hwnd = get_active_window_details()
     return title, process
@@ -165,13 +183,13 @@ def get_active_window_title() -> str:
 class PrivacyGate:
     """Evalúa si un frame puede enviarse a la IA según la configuración."""
 
-    def __init__(self, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, config: dict[str, Any] | None = None):
         self.config = config or {}
 
-    def update_config(self, config: Dict[str, Any]) -> None:
+    def update_config(self, config: dict[str, Any]) -> None:
         self.config = config or {}
 
-    def check(self, img: Image.Image) -> Tuple[bool, str]:
+    def check(self, img: Image.Image) -> tuple[bool, str]:
         """Devuelve (permitido, motivo). Motivo vacío si está permitido."""
         if not self.config.get("privacy_enabled", True):
             return True, ""
@@ -186,9 +204,7 @@ class PrivacyGate:
         if process:
             process_lower = process.lower()
             process_stem = process_lower.rsplit(".", 1)[0]
-            blocked_processes = self.config.get(
-                "blocked_processes", DEFAULT_BLOCKED_PROCESSES
-            )
+            blocked_processes = self.config.get("blocked_processes", DEFAULT_BLOCKED_PROCESSES)
             for blocked in blocked_processes:
                 if not blocked:
                     continue

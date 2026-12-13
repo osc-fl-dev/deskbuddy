@@ -23,8 +23,8 @@ observa y sugiere.
   estado visible en Ajustes.
 - **URL del navegador** por UI Automation en Chrome, Edge, Brave, Vivaldi, Opera
   y Firefox.
-- **Memoria persistente** de conversación (12 mensajes), borrado manual y
-  sugerencia automática de tono.
+- **Memoria persistente** de conversación (guarda 12 mensajes y envía los
+  últimos 8 como contexto), borrado manual y sugerencia automática de tono.
 - **Configuración** en JSON con migración de configs viejas y **API key cifrada
   con DPAPI**.
 - **Probar conexión** de API desde el consentimiento y desde Ajustes.
@@ -32,13 +32,14 @@ observa y sugiere.
 - **Diagnóstico por consola**: `py diagnose.py`, `--api` y `--voice`.
 - **Empaquetado**: PyInstaller onefile sin consola, instalador Inno Setup por
   usuario, firma con `.pfx` o certificado autofirmado.
-- **Tests** automatizados de formas, privacidad, URL, memoria, configuración y
-  proveedores.
+- **Tests** automatizados de formas, privacidad, URL, memoria, configuración,
+  cifrado de la API key y proveedores.
 
 ## Requisitos
 
 - Windows (probado en Windows 10/11)
-- Python 3.11+ (probado con 3.14)
+- Python 3.11+ (probado con 3.14 y 3.15)
+- [uv](https://docs.astral.sh/uv/) (opcional, recomendado para desarrollo)
 - Tesseract instalado para el OCR de privacidad (la app lo detecta solo)
 - Internet para las llamadas a la IA y para el STT de Google
 - Una **API Key** de alguno de los proveedores soportados:
@@ -58,8 +59,19 @@ py -m pip install -r requirements.txt
 py main.py
 ```
 
-La primera vez aparece una ventana de consentimiento para elegir proveedor y
-pegar la API Key. Todos los proveedores soportados necesitan una key. Tanto en
+Con uv (recomendado para desarrollo):
+
+```powershell
+uv sync --group dev
+uv run python main.py
+```
+
+`uv.lock` deja el entorno reproducible y `uv run` ejecuta los comandos dentro
+del `.venv` sin activarlo a mano.
+
+Las dependencias deben instalarse antes de abrir la app; sin ellas no arranca ni
+pasan los tests. La primera vez aparece una ventana de consentimiento para
+elegir proveedor y pegar la API Key. Todos los proveedores soportados necesitan una key. Tanto en
 el consentimiento como en **Ajustes** hay un botón **Probar conexión** que hace
 una llamada mínima para validar la key, el modelo y la red antes de guardar.
 
@@ -113,8 +125,8 @@ coordenadas al monitor capturado. Tipos soportados: `circulo`, `flecha`,
   usuario.
 - El **OCR** requiere el binario de Tesseract. La app lo busca en el PATH y en
   las rutas típicas de Windows, y muestra su estado en
-  **Ajustes → Privacidad**. En esta máquina ya quedó instalado a nivel usuario
-  (`%LOCALAPPDATA%\Programs\Tesseract-OCR`) y verificado.
+  **Ajustes → Privacidad**. Si figura como no disponible, instalalo con
+  `winget install UB-Mannheim.TesseractOCR` y reiniciá la app.
 - La **URL del navegador** se lee con UI Automation en Chrome, Edge, Brave,
   Vivaldi, Opera y Firefox. Probado con navegadores Chromium y con Firefox 159.
   Si un navegador no expone la barra de direcciones, el filtro sigue funcionando
@@ -126,7 +138,8 @@ coordenadas al monitor capturado. Tipos soportados: `circulo`, `flecha`,
   (ej. "cercano, breve, con voseo"). Eso se agrega al system prompt. El botón
   **Sugerir** deduce el tono a partir de tus mensajes guardados.
 - El historial corto de conversación se guarda en
-  `~/.deskbuddy_memory.json` para mantener continuidad entre sesiones. Se puede
+  `~/.deskbuddy_memory.json` (hasta 12 mensajes) para mantener continuidad entre
+  sesiones. Al modelo se le envían como contexto los últimos 8. Se puede
   desactivar o borrar con **Borrar memoria guardada**.
 
 ## Configuración
@@ -191,6 +204,9 @@ utils/logging_setup.py # log rotativo en ~/.deskbuddy.log
 utils/autostart.py   # arranque automático con Windows
 ui/                  # consentimiento, ajustes, ventana de preguntas
 tests/               # shapes, privacidad, URL, memoria, config, secret y proveedores
+pyproject.toml       # dependencias, Ruff, pytest y cobertura
+uv.lock              # lockfile reproducible de uv
+.github/             # CI, CodeQL y Dependabot
 deskbuddy.spec       # empaquetado PyInstaller
 build.ps1            # script de build del .exe (con firma opcional)
 sign.ps1             # firma digital con .pfx o certificado autofirmado
@@ -198,17 +214,52 @@ installer.iss        # instalador para Inno Setup
 build_installer.ps1  # script para generar el instalador
 ```
 
-## Tests
+## Tests y calidad
+
+```powershell
+uv sync --group dev
+uv run pytest
+```
+
+Alternativa con pip:
 
 ```powershell
 py -m pip install -r requirements-dev.txt
 py -m pytest -q
 ```
 
-Actualmente pasan **39 tests** (shapes, privacidad, URL, memoria, configuración y
-proveedores). También se verificó el build con PyInstaller, el OCR real con
-Tesseract, la lectura de URL en Chromium/Firefox y la instalación/desinstalación
-del instalador.
+`pytest` genera cobertura en `coverage.xml` y la muestra en consola. La
+configuración de Ruff, pytest y cobertura vive en `pyproject.toml`.
+
+Comandos útiles:
+
+```powershell
+uv run ruff check .
+uv run ruff format .
+uv run bandit -r . -x ./tests,./build,./dist,./.venv -ll
+uv run pip-audit
+```
+
+Actualmente pasan **41 tests** (shapes, privacidad, URL, memoria, configuración,
+cifrado de la API key y proveedores). En esta máquina también se validaron el
+build con PyInstaller, la generación del instalador con Inno Setup y el OCR real
+con Tesseract 5.4 (`py diagnose.py`). En una máquina nueva conviene repetir
+`py diagnose.py` y `build.ps1`.
+
+## CI y seguridad
+
+Los workflows están en `.github/workflows/`:
+
+- `ci.yml`: en cada push y pull request corre Ruff, pytest con cobertura,
+  Bandit, `pip-audit` sobre las dependencias resueltas y Gitleaks.
+- `codeql.yml`: análisis estático de CodeQL para Python en push, pull request y
+  una vez por semana.
+- `dependabot.yml`: actualizaciones semanales de dependencias de Python y de
+  GitHub Actions.
+
+Las actions están fijadas por commit SHA. `pip-audit` cubre vulnerabilidades
+conocidas en dependencias y Gitleaks evita subir credenciales; ninguna de las
+dos garantiza que un paquete sea seguro por sí solo.
 
 ## Empaquetado
 
@@ -251,15 +302,14 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1
 
 El instalador queda en `dist\DeskBuddy-Setup.exe`.
 
-En esta máquina ya se generaron y firmaron (con el certificado autofirmado de
-prueba) ambos artefactos:
-
-- `dist\DeskBuddy.exe` (~89 MB)
-- `dist\DeskBuddy-Setup.exe` (~90 MB)
+Al ejecutar `build.ps1` se genera `dist\DeskBuddy.exe` (~89 MB). Tras correr
+`build_installer.ps1` queda `dist\DeskBuddy-Setup.exe` (~90 MB). Los artefactos
+no se versionan en el repo; hay que regenerarlos en cada máquina. El
+`deskbuddy.spec` incluye las DLLs de `uiautomation`, necesarias para leer la URL
+del navegador en el ejecutable empaquetado.
 
 El instalador es por usuario (`PrivilegesRequired=lowest`), así no necesita
-permisos de administrador. Se probó una instalación silenciosa en una carpeta
-temporal y la desinstalación, ambas con código de salida 0.
+permisos de administrador.
 
 ## Pendiente / próximos pasos
 
@@ -272,8 +322,8 @@ temporal y la desinstalación, ambas con código de salida 0.
    cerrarlo, ejecutá `py diagnose.py --voice` y hablá cuando lo indique.
 3. **Configurar la API key**: el proveedor por defecto es DeepSeek y todavía no
    hay key guardada. Pegala en Ajustes y usá **Probar conexión** para validarla.
-4. **Tesseract para distribución**: en esta máquina quedó instalado a nivel
-   usuario, pero el instalador todavía no incluye el binario. Falta empaquetarlo
-   o instalarlo automáticamente para que el OCR funcione en equipos limpios.
+4. **Tesseract para distribución**: el instalador todavía no incluye el binario.
+   Falta empaquetarlo o instalarlo automáticamente para que el OCR funcione en
+   equipos limpios.
 5. **Probar el instalador en una PC limpia** sin Python ni dependencias, para
    confirmar que el onefile arranca y que Tesseract/red se detectan bien.

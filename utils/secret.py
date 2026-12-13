@@ -12,6 +12,7 @@ from ctypes import wintypes
 _IS_WINDOWS = os.name == "nt"
 
 if _IS_WINDOWS:
+
     class _DATA_BLOB(ctypes.Structure):
         _fields_ = [
             ("cbData", wintypes.DWORD),
@@ -83,8 +84,6 @@ def unprotect(token: str) -> str:
     ):
         return ""
     try:
-        return ctypes.string_at(blob_out.pbData, blob_out.cbData).decode(
-            "utf-8", errors="replace"
-        )
+        return ctypes.string_at(blob_out.pbData, blob_out.cbData).decode("utf-8", errors="replace")
     finally:
         _kernel32.LocalFree(blob_out.pbData)

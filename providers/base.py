@@ -7,10 +7,9 @@ limpieza de JSON, formato de contexto y llamadas HTTP con reintentos.
 import json
 import time
 from abc import ABC, abstractmethod
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Any
 
 import requests
-
 
 JSON_FORMAT = """{
   "hablar": true,
@@ -63,7 +62,7 @@ def clean_json_text(text: str) -> str:
     return text.strip()
 
 
-def format_context(context: Optional[List[Dict[str, str]]]) -> str:
+def format_context(context: list[dict[str, str]] | None) -> str:
     """Convierte el historial en un bloque de texto compatible con cualquier API."""
     if not context:
         return ""
@@ -81,23 +80,21 @@ def format_context(context: Optional[List[Dict[str, str]]]) -> str:
 def post_with_retry(
     url: str,
     *,
-    headers: Optional[Dict[str, str]] = None,
-    json_payload: Optional[Dict[str, Any]] = None,
+    headers: dict[str, str] | None = None,
+    json_payload: dict[str, Any] | None = None,
     timeout: float = 30.0,
     max_retries: int = 3,
 ) -> requests.Response:
     """POST con reintentos y backoff para 429 y errores 5xx."""
-    last_error: Optional[Exception] = None
+    last_error: Exception | None = None
 
     for attempt in range(max_retries):
         try:
-            response = requests.post(
-                url, headers=headers, json=json_payload, timeout=timeout
-            )
+            response = requests.post(url, headers=headers, json=json_payload, timeout=timeout)
         except requests.RequestException as exc:
             last_error = exc
             if attempt < max_retries - 1:
-                time.sleep(min(2 ** attempt, 8))
+                time.sleep(min(2**attempt, 8))
                 continue
             raise RuntimeError(f"No se pudo conectar con el proveedor: {exc}") from exc
 
@@ -107,7 +104,7 @@ def post_with_retry(
                 try:
                     delay = float(retry_after)
                 except (TypeError, ValueError):
-                    delay = float(min(2 ** attempt, 10))
+                    delay = float(min(2**attempt, 10))
                 time.sleep(max(0.5, min(delay, 30.0)))
                 continue
             msg = (
@@ -128,7 +125,7 @@ def post_with_retry(
 class BaseProvider(ABC):
     """Clase base para todos los proveedores de IA."""
 
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config: dict[str, Any]):
         self.config = config
         self.api_key = config.get("api_key", "")
         self.model = config.get("model", "")
@@ -149,14 +146,14 @@ class BaseProvider(ABC):
             return prompt
         return prompt + "\n\n" + "\n".join(extras)
 
-    def context_text(self, context: Optional[List[Dict[str, str]]]) -> str:
+    def context_text(self, context: list[dict[str, str]] | None) -> str:
         return format_context(context)
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         """Hace una llamada mínima para validar API key, modelo y red."""
         return False, "Este proveedor no implementa la prueba de conexión."
 
-    def _parse_json(self, text: str) -> Optional[Dict[str, Any]]:
+    def _parse_json(self, text: str) -> dict[str, Any] | None:
         try:
             return json.loads(clean_json_text(text))
         except (TypeError, json.JSONDecodeError):
@@ -168,10 +165,10 @@ class BaseProvider(ABC):
     def analyze(
         self,
         image_bytes: bytes,
-        context: Optional[List[Dict[str, str]]] = None,
-        instruction: Optional[str] = None,
-        system_prompt: Optional[str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        context: list[dict[str, str]] | None = None,
+        instruction: str | None = None,
+        system_prompt: str | None = None,
+    ) -> dict[str, Any] | None:
         """
         Analiza una captura de pantalla y devuelve:
         {
@@ -186,8 +183,8 @@ class BaseProvider(ABC):
         self,
         question: str,
         image_bytes: bytes,
-        context: Optional[List[Dict[str, str]]] = None,
-    ) -> Optional[str]:
+        context: list[dict[str, str]] | None = None,
+    ) -> str | None:
         """Pregunta directa del usuario. Devuelve el texto de la respuesta."""
         result = self.analyze(
             image_bytes,

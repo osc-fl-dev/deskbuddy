@@ -13,7 +13,9 @@ ENV/
 .mypy_cache/
 .ruff_cache/
 .coverage
+coverage.xml
 htmlcov/
+requirements.audit.txt
 
 # Build artifacts
 build/

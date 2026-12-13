@@ -1,0 +1,76 @@
+[project]
+name = "deskbuddy"
+version = "1.0.0"
+description = "Asistente de escritorio que observa la pantalla y sugiere sin mover el mouse."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PyQt6>=6.6",
+    "mss>=9.0",
+    "Pillow>=10.0",
+    "numpy>=1.26",
+    "requests>=2.31",
+    "pyttsx3>=2.90",
+    "pytesseract>=0.3.10",
+    "pygetwindow>=0.0.9",
+    "pynput>=1.7.6",
+    "SpeechRecognition>=3.10",
+    "sounddevice>=0.4.6",
+    "psutil>=5.9",
+    "uiautomation>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=7.0",
+    "pyinstaller>=6.0",
+    "ruff>=0.17",
+    "bandit>=1.9",
+    "pip-audit>=2.10",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["build", "dist", ".venv", "__pycache__"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"hotkey.py" = ["S110"]
+"overlay.py" = ["S110"]
+"speaker.py" = ["S110"]
+"utils/browser_url.py" = ["S110", "S112"]
+"utils/security.py" = ["S110", "S112"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers --strict-config --cov=. --cov-report=term-missing --cov-report=xml"
+
+[tool.coverage.run]
+source = ["."]
+branch = true
+omit = [
+    "tests/*",
+    "build/*",
+    "dist/*",
+    ".venv/*",
+    "**/__pycache__/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+skip_empty = true
+
+[tool.bandit]
+exclude_dirs = ["tests", "build", "dist", ".venv"]

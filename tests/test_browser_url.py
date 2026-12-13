@@ -18,7 +18,9 @@ class FakeControl:
 
 def test_is_address_bar_detects_firefox_and_chromium_ids():
     assert _is_address_bar(FakeControl(automation_id="urlbar-input"))
-    assert _is_address_bar(FakeControl(automation_id="view_1012", class_name="BraveOmniboxViewViews"))
+    assert _is_address_bar(
+        FakeControl(automation_id="view_1012", class_name="BraveOmniboxViewViews")
+    )
     assert _is_address_bar(FakeControl(name="Barra de direcciones y de búsqueda"))
     assert not _is_address_bar(FakeControl(name="Buscar en la página", automation_id="find-input"))
 

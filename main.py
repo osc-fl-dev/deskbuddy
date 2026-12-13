@@ -3,21 +3,22 @@ main.py
 Punto de entrada: bandeja del sistema, overlay, watcher y canal de preguntas.
 """
 
-import sys
 import logging
+import sys
 
-from PyQt6.QtWidgets import QApplication, QSystemTrayIcon, QMenu
-from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from config import is_provider_ready, load_config
+from hotkey import HotkeyListener
 from overlay import Overlay
 from screen_watcher import ScreenWatcher
 from speaker import Speaker
-from config import load_config, is_provider_ready
-from hotkey import HotkeyListener
-from ui import ConsentWindow, SettingsWindow, AskWindow
-from utils.autostart import is_enabled as autostart_is_enabled, set_enabled as autostart_set
-from utils.logging_setup import setup_logging, LOG_PATH
+from ui import AskWindow, ConsentWindow, SettingsWindow
+from utils.autostart import is_enabled as autostart_is_enabled
+from utils.autostart import set_enabled as autostart_set
+from utils.logging_setup import LOG_PATH, setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -209,7 +210,9 @@ def _open_settings(watcher, overlay, speaker, hotkey, ask_window):
         ask_window.config = cfg
         logger.info(
             "Ajustes guardados: proveedor=%s listo=%s atajo=%s",
-            cfg.get("provider"), ready, new_combo,
+            cfg.get("provider"),
+            ready,
+            new_combo,
         )
         if hotkey_ok:
             overlay.say("✅ Configuración actualizada", duration=3.0)

@@ -2,11 +2,11 @@
 
 import pytest
 
-import providers.openai_compat as openai_compat
 import providers.base as base
+import providers.openai_compat as openai_compat
+from providers.base import post_with_retry
 from providers.deepseek import DeepSeekProvider
 from providers.grok import GrokProvider
-from providers.base import post_with_retry
 
 
 class FakeResponse:
@@ -42,7 +42,9 @@ def _patch_post(monkeypatch, response):
 def test_deepseek_payload_and_personalization(monkeypatch):
     captured = _patch_post(
         monkeypatch,
-        FakeResponse(payload={"choices": [{"message": {"content": '{"hablar": true, "mensaje": "ok"}'}}]}),
+        FakeResponse(
+            payload={"choices": [{"message": {"content": '{"hablar": true, "mensaje": "ok"}'}}]}
+        ),
     )
 
     provider = DeepSeekProvider(
@@ -53,9 +55,7 @@ def test_deepseek_payload_and_personalization(monkeypatch):
             "tone_profile": "breve y cercano",
         }
     )
-    result = provider.analyze(
-        b"fake-png", context=[{"role": "assistant", "content": "hola"}]
-    )
+    result = provider.analyze(b"fake-png", context=[{"role": "assistant", "content": "hola"}])
 
     assert result["mensaje"] == "ok"
     assert captured["url"] == "https://api.deepseek.com/chat/completions"
@@ -74,7 +74,9 @@ def test_deepseek_payload_and_personalization(monkeypatch):
 def test_grok_endpoint(monkeypatch):
     captured = _patch_post(
         monkeypatch,
-        FakeResponse(payload={"choices": [{"message": {"content": '{"hablar": false, "mensaje": ""}'}}]}),
+        FakeResponse(
+            payload={"choices": [{"message": {"content": '{"hablar": false, "mensaje": ""}'}}]}
+        ),
     )
 
     provider = GrokProvider({"api_key": "k", "model": "grok-4.7"})

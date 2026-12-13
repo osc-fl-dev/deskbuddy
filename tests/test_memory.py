@@ -56,10 +56,14 @@ def test_suggest_tone_empty_history(tmp_path, monkeypatch):
 def test_suggest_tone_detects_voseo_and_brief(tmp_path, monkeypatch):
     path = tmp_path / "memory.json"
     monkeypatch.setattr(memory, "MEMORY_PATH", str(path))
-    memory.save_memory({"context": [
-        {"role": "user", "content": "decime si podés ver esto"},
-        {"role": "assistant", "content": "sí"},
-    ]})
+    memory.save_memory(
+        {
+            "context": [
+                {"role": "user", "content": "decime si podés ver esto"},
+                {"role": "assistant", "content": "sí"},
+            ]
+        }
+    )
 
     tone = memory.suggest_tone()
 
@@ -70,9 +74,16 @@ def test_suggest_tone_detects_voseo_and_brief(tmp_path, monkeypatch):
 def test_suggest_tone_detects_formal(tmp_path, monkeypatch):
     path = tmp_path / "memory.json"
     monkeypatch.setattr(memory, "MEMORY_PATH", str(path))
-    memory.save_memory({"context": [
-        {"role": "user", "content": "Estimado, le agradezco si sería posible ayudarme con esta consulta detallada."},
-    ]})
+    memory.save_memory(
+        {
+            "context": [
+                {
+                    "role": "user",
+                    "content": "Estimado, le agradezco si sería posible ayudarme con esta consulta detallada.",
+                },
+            ]
+        }
+    )
 
     tone = memory.suggest_tone()
 

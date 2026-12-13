@@ -3,11 +3,16 @@ ui/ask_window.py
 Ventana chica para preguntarle cosas al asistente (texto o voz).
 """
 
-from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton,
-    QTextEdit, QLabel,
-)
 from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import (
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QTextEdit,
+    QVBoxLayout,
+)
 
 from config import load_config
 from workers import QuestionWorker, VoiceWorker
@@ -25,8 +30,7 @@ class AskWindow(QDialog):
         self.setWindowTitle("Preguntale a DeskBuddy")
         self.setMinimumWidth(440)
         self.setWindowFlags(
-            Qt.WindowType.WindowStaysOnTopHint
-            | Qt.WindowType.WindowCloseButtonHint
+            Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowCloseButtonHint
         )
 
         layout = QVBoxLayout()

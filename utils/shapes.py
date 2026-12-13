@@ -4,14 +4,12 @@ Normalización de las formas que devuelve la IA para que el overlay pueda
 dibujarlas con coordenadas 0-1 independientes de la resolución.
 """
 
-from typing import Dict, Any, List, Tuple
+from typing import Any
 
 
-def parse_shapes(
-    result: Dict[str, Any], target_size: Tuple[int, int]
-) -> List[Dict[str, Any]]:
+def parse_shapes(result: dict[str, Any], target_size: tuple[int, int]) -> list[dict[str, Any]]:
     """Devuelve una lista de formas normalizadas (x/y entre 0 y 1)."""
-    shapes: List[Dict[str, Any]] = []
+    shapes: list[dict[str, Any]] = []
 
     for item in result.get("dibujar") or []:
         if not isinstance(item, dict):

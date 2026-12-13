@@ -8,17 +8,18 @@ a través de ella hacia las apps de abajo). Aquí vive:
 
 import math
 import time
-from typing import Any, Dict, List
+from typing import Any
 
-from PyQt6.QtWidgets import QWidget, QApplication
-from PyQt6.QtCore import Qt, QTimer, QRect, QRectF
-from PyQt6.QtGui import QPainter, QColor, QFont, QPen, QPainterPath
+from PyQt6.QtCore import QRect, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
+from PyQt6.QtWidgets import QApplication, QWidget
 
 ACCENT = QColor(80, 200, 255)
 
 
 class Marker:
     """Un marcador temporal en pantalla (compatibilidad con el formato viejo)."""
+
     def __init__(self, x, y, label="", duration=2.5):
         self.x = x
         self.y = y
@@ -29,7 +30,7 @@ class Marker:
 class Shape:
     """Una forma dibujada sobre la pantalla, con expiración propia."""
 
-    def __init__(self, data: Dict[str, Any]):
+    def __init__(self, data: dict[str, Any]):
         self.tipo = str(data.get("tipo", "circulo")).lower()
         self.data = data
         self.label = str(data.get("label", ""))
@@ -68,8 +69,8 @@ class Overlay(QWidget):
 
         self.message = ""
         self.message_expires_at = 0
-        self.shapes: List[Shape] = []
-        self.markers: List[Marker] = []
+        self.shapes: list[Shape] = []
+        self.markers: list[Marker] = []
         self.muted = False
 
         # Redibuja ~10 veces por segundo para animar fade-out y limpiar
@@ -97,7 +98,7 @@ class Overlay(QWidget):
         self.markers.append(Marker(x, y, label, duration))
         self.update()
 
-    def draw_shapes(self, shapes: List[Dict[str, Any]]):
+    def draw_shapes(self, shapes: list[dict[str, Any]]):
         """Dibuja formas con coordenadas normalizadas (0-1)."""
         if self.muted or not shapes:
             return
@@ -194,8 +195,10 @@ class Overlay(QWidget):
                 pts = [self._px(p[0], p[1]) for p in puntos if len(p) >= 2]
                 for i in range(len(pts) - 1):
                     painter.drawLine(
-                        int(pts[i][0]), int(pts[i][1]),
-                        int(pts[i + 1][0]), int(pts[i + 1][1]),
+                        int(pts[i][0]),
+                        int(pts[i][1]),
+                        int(pts[i + 1][0]),
+                        int(pts[i + 1][1]),
                     )
                 if len(pts) >= 2:
                     self._draw_arrow_head(painter, pts[-2][0], pts[-2][1], pts[-1][0], pts[-1][1])

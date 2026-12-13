@@ -3,18 +3,27 @@ ui/consent_window.py
 Ventana de consentimiento que aparece en la primera ejecución.
 """
 
-from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
-    QPushButton, QCheckBox, QTextEdit, QMessageBox
-)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QTextEdit,
+    QVBoxLayout,
+)
 
 from config import (
-    load_config, save_config, apply_provider_defaults, get_provider_config,
+    apply_provider_defaults,
+    get_provider_config,
+    load_config,
+    save_config,
 )
 from workers import ConnectionTester
-
 
 PROVIDER_ORDER = ["deepseek", "openrouter", "gemini", "grok", "anthropic"]
 
@@ -102,7 +111,9 @@ class ConsentWindow(QDialog):
         layout.addLayout(test_layout)
 
         # Check de consentimiento
-        self.consent_check = QCheckBox("Acepto que mis capturas pueden ser usadas para mejorar los modelos gratuitos")
+        self.consent_check = QCheckBox(
+            "Acepto que mis capturas pueden ser usadas para mejorar los modelos gratuitos"
+        )
         self.consent_check.setChecked(False)
         layout.addWidget(self.consent_check)
 
@@ -111,9 +122,11 @@ class ConsentWindow(QDialog):
         self.accept_btn = QPushButton("Aceptar y Continuar")
         self.accept_btn.setEnabled(False)
         self.accept_btn.clicked.connect(self._accept)
-        self.accept_btn.setStyleSheet("background-color: #4CAF50; color: white; font-weight: bold; padding: 8px;")
+        self.accept_btn.setStyleSheet(
+            "background-color: #4CAF50; color: white; font-weight: bold; padding: 8px;"
+        )
 
-        self.skip_btn = QPushButton("Usar sin IA (solo overlay)")
+        self.skip_btn = QPushButton("Salir")
         self.skip_btn.clicked.connect(self.reject)
 
         btn_layout.addWidget(self.skip_btn)
@@ -121,9 +134,7 @@ class ConsentWindow(QDialog):
         layout.addLayout(btn_layout)
 
         # Conectar check para habilitar botón
-        self.consent_check.toggled.connect(
-            lambda checked: self.accept_btn.setEnabled(checked)
-        )
+        self.consent_check.toggled.connect(lambda checked: self.accept_btn.setEnabled(checked))
 
         self.setLayout(layout)
 
@@ -161,8 +172,7 @@ class ConsentWindow(QDialog):
             QMessageBox.warning(
                 self,
                 "API Key requerida",
-                "Ese proveedor necesita una API Key. Marcá la casilla y pegala "
-                "antes de continuar.",
+                "Ese proveedor necesita una API Key. Marcá la casilla y pegala antes de continuar.",
             )
             return
 

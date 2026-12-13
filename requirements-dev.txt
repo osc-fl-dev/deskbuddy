@@ -1,3 +1,7 @@
 -r requirements.txt
 pytest>=8.0
+pytest-cov>=7.0
 pyinstaller>=6.0
+ruff>=0.17
+bandit>=1.9
+pip-audit>=2.10

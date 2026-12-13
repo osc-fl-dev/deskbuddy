@@ -9,7 +9,7 @@ import threading
 
 class Speaker:
     def __init__(self):
-        self._queue: "queue.Queue[str | None]" = queue.Queue()
+        self._queue: queue.Queue[str | None] = queue.Queue()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
         self.available = True
