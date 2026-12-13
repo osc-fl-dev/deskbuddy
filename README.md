@@ -19,8 +19,8 @@ observa y sugiere.
   automático con Windows.
 - **Privacidad antes de enviar**: ventana activa, proceso, URL del navegador y
   OCR contra listas negras; aviso de bloqueo con cooldown.
-- **OCR con Tesseract**: detección automática en PATH y rutas típicas, con
-  estado visible en Ajustes.
+- **OCR con Tesseract**: detección en PATH, rutas típicas o binario incluido
+  junto al ejecutable, con estado visible en Ajustes.
 - **URL del navegador** por UI Automation en Chrome, Edge, Brave, Vivaldi, Opera
   y Firefox.
 - **Memoria persistente** de conversación (guarda 12 mensajes y envía los
@@ -40,7 +40,8 @@ observa y sugiere.
 - Windows (probado en Windows 10/11)
 - Python 3.11+ (probado con 3.14 y 3.15)
 - [uv](https://docs.astral.sh/uv/) (opcional, recomendado para desarrollo)
-- Tesseract instalado para el OCR de privacidad (la app lo detecta solo)
+- Tesseract para el OCR de privacidad. El instalador lo incluye; para correr
+  desde el código, instalalo (la app lo detecta solo)
 - Internet para las llamadas a la IA y para el STT de Google
 - Una **API Key** de alguno de los proveedores soportados:
   - **DeepSeek** (por defecto, modelo `deepseek-flash` con visión; API paga y barata)
@@ -123,9 +124,10 @@ coordenadas al monitor capturado. Tipos soportados: `circulo`, `flecha`,
 - Limitación: detectar "contenido ilegal" de forma automática no es confiable.
   Eso queda a cargo del modelo (que puede negarse) y de los controles del
   usuario.
-- El **OCR** requiere el binario de Tesseract. La app lo busca en el PATH y en
-  las rutas típicas de Windows, y muestra su estado en
-  **Ajustes → Privacidad**. Si figura como no disponible, instalalo con
+- El **OCR** requiere el binario de Tesseract. La app lo busca en el PATH, en
+  las rutas típicas de Windows y en `Tesseract-OCR` junto al ejecutable. El
+  instalador generado con `build_installer.ps1` lo incluye con `eng`, `osd` y
+  `spa`. Si figura como no disponible, instalalo con
   `winget install UB-Mannheim.TesseractOCR` y reiniciá la app.
 - La **URL del navegador** se lee con UI Automation en Chrome, Edge, Brave,
   Vivaldi, Opera y Firefox. Probado con navegadores Chromium y con Firefox 159.
@@ -240,11 +242,13 @@ uv run bandit -r . -x ./tests,./build,./dist,./.venv -ll
 uv run pip-audit
 ```
 
-Actualmente pasan **41 tests** (shapes, privacidad, URL, memoria, configuración,
-cifrado de la API key y proveedores). En esta máquina también se validaron el
-build con PyInstaller, la generación del instalador con Inno Setup y el OCR real
-con Tesseract 5.4 (`py diagnose.py`). En una máquina nueva conviene repetir
-`py diagnose.py` y `build.ps1`.
+Actualmente pasan **94 tests** (shapes, privacidad, URL, memoria, configuración,
+cifrado de la API key, proveedores, arranque automático, logs y detección de
+Tesseract). La cobertura global ronda el **35%**; no hay umbral que bloquee el
+CI. En esta máquina también se validaron el build con PyInstaller, la generación
+del instalador con Inno Setup y el OCR real con Tesseract 5.4
+(`py diagnose.py`). En una máquina nueva conviene repetir `py diagnose.py` y
+`build.ps1`.
 
 ## CI y seguridad
 
@@ -302,11 +306,24 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1
 
 El instalador queda en `dist\DeskBuddy-Setup.exe`.
 
+`build_installer.ps1` detecta Tesseract en el PATH o en las rutas típicas y lo
+copia a `dist\Tesseract-OCR` para incluirlo en el instalador, junto con
+`spa.traineddata` (lo descarga si falta). Podés indicar otra ruta con
+`-TesseractPath` u omitirlo con `-SkipTesseract`. Sin Tesseract el instalador se
+genera igual, pero el OCR queda deshabilitado hasta instalarlo.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_installer.ps1 -TesseractPath "C:\Program Files\Tesseract-OCR"
+powershell -ExecutionPolicy Bypass -File build_installer.ps1 -SkipTesseract
+```
+
 Al ejecutar `build.ps1` se genera `dist\DeskBuddy.exe` (~89 MB). Tras correr
-`build_installer.ps1` queda `dist\DeskBuddy-Setup.exe` (~90 MB). Los artefactos
-no se versionan en el repo; hay que regenerarlos en cada máquina. El
-`deskbuddy.spec` incluye las DLLs de `uiautomation`, necesarias para leer la URL
-del navegador en el ejecutable empaquetado.
+`build_installer.ps1` queda `dist\DeskBuddy-Setup.exe`; sin Tesseract ronda los
+90 MB y con Tesseract incluido queda en ~132 MB, porque el binario y sus DLLs
+suman ~176 MB antes de comprimir. Los artefactos no se versionan en el repo; hay
+que regenerarlos en cada máquina. El `deskbuddy.spec` incluye las DLLs de
+`uiautomation`, necesarias para leer la URL del navegador en el ejecutable
+empaquetado. Tesseract y los datos de idioma se distribuyen bajo Apache 2.0.
 
 El instalador es por usuario (`PrivilegesRequired=lowest`), así no necesita
 permisos de administrador.
@@ -322,8 +339,6 @@ permisos de administrador.
    cerrarlo, ejecutá `py diagnose.py --voice` y hablá cuando lo indique.
 3. **Configurar la API key**: el proveedor por defecto es DeepSeek y todavía no
    hay key guardada. Pegala en Ajustes y usá **Probar conexión** para validarla.
-4. **Tesseract para distribución**: el instalador todavía no incluye el binario.
-   Falta empaquetarlo o instalarlo automáticamente para que el OCR funcione en
-   equipos limpios.
-5. **Probar el instalador en una PC limpia** sin Python ni dependencias, para
-   confirmar que el onefile arranca y que Tesseract/red se detectan bien.
+4. **Probar el instalador en una PC limpia** sin Python ni dependencias, para
+   confirmar que el onefile arranca y que el Tesseract incluido y la red se
+   detectan bien.

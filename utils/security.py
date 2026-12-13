@@ -6,6 +6,7 @@ Se evalúa SIEMPRE antes de llamar a cualquier proveedor.
 
 import os
 import shutil
+import sys
 from typing import Any
 
 from PIL import Image
@@ -59,8 +60,12 @@ _tesseract_version = ""
 
 
 def _tesseract_candidates() -> list[str]:
-    """Rutas típicas de instalación en Windows (winget, instalador, scoop)."""
+    """Rutas típicas de instalación en Windows (incluido el Tesseract empaquetado)."""
     candidates = []
+    if sys.executable:
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        candidates.append(os.path.join(exe_dir, "Tesseract-OCR", "tesseract.exe"))
+        candidates.append(os.path.join(exe_dir, "tesseract", "tesseract.exe"))
     for env in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
         base = os.environ.get(env)
         if base:
@@ -74,20 +79,32 @@ def _tesseract_candidates() -> list[str]:
     return candidates
 
 
+def _set_tessdata_prefix(tesseract_cmd: str) -> None:
+    """Apunta TESSDATA_PREFIX al tessdata que acompaña al binario empaquetado."""
+    if not os.path.isabs(tesseract_cmd):
+        return
+    tessdata = os.path.join(os.path.dirname(tesseract_cmd), "tessdata")
+    if os.path.isdir(tessdata) and not os.environ.get("TESSDATA_PREFIX"):
+        os.environ["TESSDATA_PREFIX"] = tessdata
+
+
 def _configure_tesseract() -> None:
     """Si tesseract no está en PATH, busca en las rutas habituales de Windows."""
     if pytesseract is None:
         return
     current = getattr(pytesseract.pytesseract, "tesseract_cmd", "")
     if current and (os.path.isfile(current) or shutil.which(current)):
+        _set_tessdata_prefix(current)
         return
     found = shutil.which("tesseract")
     if found:
         pytesseract.pytesseract.tesseract_cmd = found
+        _set_tessdata_prefix(found)
         return
     for candidate in _tesseract_candidates():
         if os.path.isfile(candidate):
             pytesseract.pytesseract.tesseract_cmd = candidate
+            _set_tessdata_prefix(candidate)
             return
 
 

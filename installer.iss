@@ -7,6 +7,10 @@
 #define AppVersion "1.0"
 #define AppExe "DeskBuddy.exe"
 
+#ifndef BundleTesseract
+  #define BundleTesseract 0
+#endif
+
 [Setup]
 AppId={{8F3C2B1A-6E4D-4A7B-9C2E-0D15CB0DD001}}
 AppName={#AppName}
@@ -31,6 +35,9 @@ Name: "desktopicon"; Description: "Crear acceso directo en el escritorio"; Group
 
 [Files]
 Source: "dist\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
+#if BundleTesseract
+Source: "dist\Tesseract-OCR\*"; DestDir: "{app}\Tesseract-OCR"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
